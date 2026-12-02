@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年高冷氣預約單</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 師傅派工單的俐落、可信任；口語、好填，不囉嗦
+   IDEA: 客人填的同時，右邊即時長出一張「派工單」，送出就是把這張單交給年高
+   PICTURE: 表單本身＋即時工單卡（手機版工單移到最後的確認區）
+   COLOUR and TYPE: 年高品牌深藍 #0b4a7d、天藍 #2fa8e0、強調亮橘 #ff7a1a；Noto Sans TC
+   LAYOUT: 單欄表單 + 右側黏著工單（>900px），手機單欄 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f8fb,#0a1824);--card:light-dark(#fff,#10263a);--ink:light-dark(#0f2233,#e8f1f8);
+--mute:light-dark(#5a6f80,#9db3c5);--line:light-dark(#d9e4ec,#22405a);--navy:#0b4a7d;--sky:#2fa8e0;
+--skysoft:light-dark(#e6f5fc,#12334b);--acc:#ff7a1a;--err:light-dark(#c62828,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;padding:22px max(5vw,16px) 26px}
+header .in{max-width:1180px;margin:auto;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.1;font-weight:900}
+header .pill{color:#fff;text-decoration:none;background:rgba(255,255,255,.22)}
+header p{margin:6px 0 0;opacity:.85;font-size:15px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badges span,.badges .pill{background:rgba(255,255,255,.14);border-radius:99px;padding:6px 14px;font-size:14px;white-space:nowrap}
+main{max-width:1180px;margin:auto;padding:24px max(4vw,14px) 60px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{display:none}}
+section.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px clamp(16px,3vw,28px);margin-bottom:18px}
+.step h2{margin:0 0 4px;font-size:21px;display:flex;align-items:center;gap:10px}
+.step h2 b{background:var(--sky);color:#fff;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;flex:none}
+.hint{color:var(--mute);font-size:14px;margin:0 0 14px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0}
+.chip label{display:block;border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;min-height:56px;transition:border-color .15s,background .15s}
+.chip label small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.chip input:checked+label{border-color:var(--sky);background:var(--skysoft)}
+.chip input:focus-visible+label{outline:3px solid var(--acc);outline-offset:2px}
+.group{margin-top:18px}.group>.lbl{font-weight:700;margin-bottom:8px;display:block}
+.req{color:var(--acc);white-space:nowrap}
+.units{display:grid;gap:8px}
+.unit{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px}
+.unit span small{display:block;color:var(--mute);font-size:13px}
+.stepper{display:flex;align-items:center;gap:4px;flex:none}
+.stepper button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;cursor:pointer}
+.stepper output{width:36px;text-align:center;font-weight:700;font-size:18px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.f label{display:block;font-weight:500;font-size:15px;margin-bottom:4px}
+input[type=text],input[type=tel],input[type=date],select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(--sky) 45%,transparent);border-color:var(--sky)}
+.bad{border-color:var(--err)!important}
+.msg{color:var(--err);font-size:14px;margin-top:4px;min-height:0}
+.hide{display:none!important}
+.note{background:var(--skysoft);border-radius:12px;padding:12px 14px;font-size:14px;margin-top:14px}
+/* ticket */
+aside{position:sticky;top:18px}
+.ticket{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(11,74,125,.45)}
+.ticket .top{background:var(--sky);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:baseline}
+.ticket .top strong{font-size:18px}.ticket .top span{font-size:13px;opacity:.9}
+.ticket dl{margin:0;padding:6px 18px 14px}
+.ticket dt{color:var(--mute);font-size:13px;margin-top:12px}
+.ticket dd{margin:2px 0 0;font-weight:500;white-space:pre-line;overflow-wrap:anywhere}
+.ticket dd.empty{color:var(--mute);font-weight:400}
+.perf{border-top:2px dashed var(--line);margin:0 18px}
+.ticket .foot{padding:12px 18px 16px;font-size:13px;color:var(--mute)}
+.submit{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border:0;border-radius:14px;font:inherit;font-weight:700;font-size:18px;cursor:pointer;text-decoration:none}
+.btn.go{background:var(--acc);color:#fff}
+.btn.line{background:#06c755;color:#fff}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink);font-size:16px}
+.btn:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+#done{background:var(--card);border:2px solid var(--sky);border-radius:16px;padding:22px clamp(16px,3vw,28px)}
+#done h2{margin:0 0 6px;font-size:24px}
+#done pre{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:14px;font:15px/1.6 "Noto Sans TC",sans-serif;max-height:340px;overflow:auto}
+#done .acts{display:grid;gap:10px;margin-top:14px}
+.fine{color:var(--mute);font-size:13px;margin-top:10px}
+@media(prefers-reduced-motion:no-preference){.ticket dd{transition:color .2s}.flash{animation:fl .5s}@keyframes fl{from{background:var(--skysoft)}to{background:transparent}}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div><h1>冷氣預約單</h1><p>年高企業 NIEN KAO｜專業冷氣清洗・維修・安裝・到府服務</p></div>
+  <div class="badges"><span>約 2 分鐘填完</span><a class="pill" href="tel:034910700">來電 03-4910700</a><a class="pill" href="https://page.line.me/iat1438f" target="_blank" rel="noopener">LINE @nienkao</a></div>
+</div></header>
+
+<main>
+<form id="f" novalidate>
+
+<section class="step">
+  <h2><b>1</b>想預約什麼服務？<span class="req">*</span></h2>
+  <p class="hint">可複選</p>
+  <div class="chips" id="svc"></div>
+  <div class="msg" id="m-svc"></div>
+</section>
+
+<section class="step" id="s-units">
+  <h2><b>2</b>冷氣種類與台數</h2>
+  <p class="hint">室內機、室外機分開算。不確定是哪種，選「不確定」並在第 3 步拍照傳給我們。</p>
+  <div class="units" id="units"></div>
+  <div class="msg" id="m-units"></div>
+  <div class="note hide" id="bulk"><b>6 台以上屬於大量保養：</b>照常填寫送出，客服會另外聯繫，安排多組師傅或專案報價。</div>
+  <div class="row group">
+    <div class="f"><label for="brand">冷氣品牌（選填）</label><input type="text" id="brand" placeholder="例：日立、大金、國際"></div>
+    <div class="f"><label for="age">大約用了幾年（選填）</label>
+      <select id="age"><option value="">請選擇</option><option>2 年內</option><option>3–5 年</option><option>6–10 年</option><option>10 年以上</option><option>不清楚</option></select></div>
+  </div>
+</section>
+
+<section class="step hide" id="s-install">
+  <h2><b>2</b>安裝／換機需求</h2>
+  <p class="hint">安裝會先安排師傅到現場評估、報價，確認後再約施工。</p>
+  <div class="row">
+    <div class="f"><label for="rooms">要裝幾個空間</label><input type="text" id="rooms" inputmode="numeric" placeholder="例：2"></div>
+    <div class="f"><label for="ping">空間大約幾坪</label><input type="text" id="ping" placeholder="例：主臥 5 坪、客廳 10 坪"></div>
+  </div>
+  <div class="group f"><label for="newbrand">有想要的品牌或預算嗎（選填）</label><input type="text" id="newbrand" placeholder="例：變頻、預算 4 萬內"></div>
+</section>
+
+<section class="step">
+  <h2><b>3</b>現場狀況</h2>
+  <p class="hint">先講清楚，師傅才知道要帶什麼工具、需不需要吊掛，現場不會多跑一趟。</p>
+  <div class="group"><span class="lbl">室外機在哪裡</span><div class="chips" id="outdoor"></div></div>
+  <div class="row group">
+    <div class="f"><label for="floor">樓層</label><input type="text" id="floor" placeholder="例：5 樓"></div>
+    <div class="f"><label for="lift">有沒有電梯</label><select id="lift"><option value="">請選擇</option><option>有電梯</option><option>沒有電梯</option></select></div>
+    <div class="f"><label for="park">附近好停車嗎</label><select id="park"><option value="">請選擇</option><option>好停</option><option>不好停</option><option>有停車位可用</option></select></div>
+  </div>
+  <div class="group f" id="g-problem"><label for="problem">目前的狀況或問題</label>
+    <div class="chips" id="symptom" style="margin-bottom:10px"></div>
+    <textarea id="problem" placeholder="例：客廳那台開了不太冷，還會滴水；面板顯示 E5"></textarea></div>
+  <div class="group"><span class="lbl">家中狀況（選填）</span><div class="chips" id="home"></div></div>
+  <div class="note"><b>拍 2 張照片，報價更快更準：</b><br>① 冷氣整台，上下左右都要入鏡，看得到下方有沒有擋到的家具<br>② 機身側邊的原廠貼紙（型號、規格）<br>送出後在 LINE 對話裡直接傳給我們就好。</div>
+</section>
+
+<section class="step">
+  <h2><b>4</b>希望的時間<span class="req">*</span></h2>
+  <p class="hint">填兩個可以的日期，我們會回覆確認實際到府時間。</p>
+  <div class="row">
+    <div class="f"><label for="d1">第一希望日期 <span class="req">*</span></label><input type="date" id="d1"></div>
+    <div class="f"><label for="d2">第二希望日期</label><input type="date" id="d2"></div>
+  </div>
+  <div class="msg" id="m-d1"></div>
+  <div class="group"><span class="lbl">方便的時段</span><div class="chips" id="slot"></div></div>
+  <p class="hint" style="margin:12px 0 0">急件或想直接約時間？<a href="tel:034910700">來電 03-4910700</a> 或 <a href="https://page.line.me/iat1438f" target="_blank" rel="noopener">LINE 找客服</a></p>
+</section>
+
+<section class="step">
+  <h2><b>5</b>聯絡資料</h2>
+  <div class="row">
+    <div class="f"><label for="name">稱呼 <span class="req">*</span></label><input type="text" id="name" autocomplete="name" placeholder="例：王小姐"><div class="msg" id="m-name"></div></div>
+    <div class="f"><label for="phone">手機 <span class="req">*</span></label><input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"><div class="msg" id="m-phone"></div></div>
+  </div>
+  <div class="row group">
+    <div class="f"><label for="city">縣市 <span class="req">*</span></label><select id="city"></select><div class="msg" id="m-city"></div></div>
+    <div class="f"><label for="dist">鄉鎮區 <span class="req">*</span></label><input type="text" id="dist" placeholder="例：中壢區"><div class="msg" id="m-dist"></div></div>
+  </div>
+  <div class="group f"><label for="addr">詳細地址 <span class="req">*</span></label><input type="text" id="addr" autocomplete="street-address" placeholder="路、巷、號、樓"><div class="msg" id="m-addr"></div></div>
+  <div class="row group">
+    <div class="f"><label for="ptype">場所</label><select id="ptype"><option value="">請選擇</option><option>住家</option><option>公司／辦公室</option><option>店面</option><option>其他</option></select></div>
+    <div class="f"><label for="src">怎麼知道年高的？</label><select id="src"><option value="">請選擇</option><option>Google 搜尋</option><option>Facebook</option><option>Instagram</option><option>LINE</option><option>親友介紹</option><option>老客戶再預約</option><option>其他</option></select></div>
+  </div>
+  <div class="group f"><label for="memo">其他想說的（選填）</label><textarea id="memo" placeholder="例：家裡有小朋友，希望師傅戴口罩；管理室要登記"></textarea></div>
+</section>
+
+<div class="submit"><button class="btn go" type="submit">確認預約內容</button></div>
+</form>
+
+<section id="done" class="hide" aria-live="polite">
+  <h2>最後一步：把這張單傳給年高</h2>
+  <p class="hint" id="done-hint">按下方按鈕會開啟 LINE，內容已幫你填好，直接送出即可，順便附上照片。</p>
+  <pre id="out"></pre>
+  <div class="acts">
+    <a class="btn line" id="toLine" href="#" target="_blank" rel="noopener">用 LINE 傳給年高</a>
+    <button class="btn ghost" id="copy" type="button">複製內容</button>
+    <button class="btn ghost" id="back" type="button">回去修改</button>
+  </div>
+  <p class="fine" id="contact"></p>
+</section>
+
+<aside aria-label="即時派工單"><div class="ticket">
+  <div class="top"><strong>派工單預覽</strong><span id="t-date"></span></div>
+  <dl id="t"></dl>
+  <div class="perf"></div>
+  <div class="foot">邊填邊更新。送出後由客服確認報價與到府時間。</div>
+</div></aside>
+</main>
+
+<script>
+{
+/* ===== 年高設定：上線前填這兩個 ===== */
+const LINE_OA_ID = '@nienkao';
+const PHONE = '03-4910700';
+
+const SVC=[
+ ['clean','冷氣清洗保養','拆洗、高壓清洗'],
+ ['repair','冷氣維修','不冷、漏水、異音'],
+ ['install','冷氣安裝','新機安裝'],
+ ['swap','舊換新','拆舊機、裝新機'],
+ ['move','移機','搬家或換位置'],
+ ['remove','拆機回收','拆除舊機'],
+ ['other','其他家電清洗','洗衣機、水管、吸頂扇、清淨機濾網']
+];
+const UNITS=[
+ ['壁掛式室內機','最常見，掛在牆上'],
+ ['分離式室外機','放在陽台或外牆'],
+ ['窗型冷氣','嵌在窗戶或牆洞'],
+ ['吊隱／崁入式室內機','藏在天花板內'],
+ ['吊隱／崁入式室外機',''],
+ ['不確定',' 請拍照給我們看']
+];
+const OUT=['陽台／地面','外牆（需吊掛）','頂樓','窗外架子','不確定'];
+const SYM=['溫度異常（不冷／不熱）','有異音','出風口漏水','排水管漏水','無法開機','有異味','顯示錯誤碼'];
+const SLOT=['上午 9–12','下午 13–17','傍晚 17 以後','都可以'];
+const CITY=['台北市','新北市','桃園市','基隆市','新竹市','新竹縣','苗栗縣','台中市','彰化縣','南投縣','雲林縣','嘉義市','嘉義縣','台南市','高雄市','屏東縣','宜蘭縣','花蓮縣','台東縣','澎湖縣','金門縣','連江縣'];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chips=(el,name,arr,type)=>{$(el).innerHTML=arr.map((a,i)=>{const [v,t,s]=Array.isArray(a)?a:[a,a,''];
+ return `<div class="chip"><input type="${type}" name="${name}" id="${name}${i}" value="${esc(v)}"><label for="${name}${i}">${esc(t)}${s?`<small>${esc(s)}</small>`:''}</label></div>`}).join('')};
+chips('#svc','svc',SVC,'checkbox');chips('#outdoor','out',OUT,'radio');chips('#symptom','sym',SYM,'checkbox');chips('#slot','slot',SLOT,'checkbox');chips('#home','home',['家中有小孩','家中有寵物','有長輩或需安靜','需管理室登記'],'checkbox');
+$('#units').innerHTML=UNITS.map(([t,s],i)=>`<div class="unit"><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span><div class="stepper"><button type="button" data-u="${i}" data-d="-1" aria-label="${esc(t)}減一">−</button><output id="u${i}">0</output><button type="button" data-u="${i}" data-d="1" aria-label="${esc(t)}加一">+</button></div></div>`).join('');
+$('#city').innerHTML='<option value="">請選擇</option>'+CITY.map(c=>`<option>${c}</option>`).join('');
+const qty=UNITS.map(()=>0);
+const today=new Date();const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const tmr=new Date(today);tmr.setDate(tmr.getDate()+1);$('#d1').min=$('#d2').min=ymd(tmr);
+$('#t-date').textContent=`${today.getMonth()+1}/${today.getDate()}`;
+
+const vals=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
+const v=id=>$('#'+id).value.trim();
+const md=s=>{if(!s)return'';const [y,m,d]=s.split('-').map(Number);const w='日一二三四五六'[new Date(y,m-1,d).getDay()];return `${m}/${d}（${w}）`};
+
+function data(){
+ const s=vals('svc');const svcNames=s.map(k=>SVC.find(x=>x[0]===k)[1]);
+ const needUnits=s.some(k=>['clean','repair','move','remove','swap'].includes(k));
+ const needInstall=s.some(k=>['install','swap'].includes(k));
+ const units=UNITS.map((u,i)=>qty[i]?`${u[0]} × ${qty[i]}`:'').filter(Boolean);
+ return {s,svcNames,needUnits,needInstall,units,
+  machine:[v('brand'),v('age')?`使用 ${v('age')}`:''].filter(Boolean).join('，'),
+  install:needInstall?[v('rooms')?`${v('rooms')} 個空間`:'',v('ping'),v('newbrand')].filter(Boolean).join('，'):'',
+  site:[...vals('home'),vals('out')[0]?`室外機：${vals('out')[0]}`:'',v('floor'),v('lift'),v('park')?`停車${v('park')==='有停車位可用'?'：有車位':v('park')}`:''].filter(Boolean).join('，'),
+  problem:[vals('sym').join('、'),v('problem')].filter(Boolean).join('｜'),
+  time:[md(v('d1')),md(v('d2'))].filter(Boolean).join(' 或 ')+(vals('slot').length?`\n${vals('slot').join('、')}`:''),
+  who:[v('name'),v('phone')].filter(Boolean).join('  '),
+  addr:[$('#city').value,v('dist'),v('addr')].join(''),
+  ptype:v('ptype'),src:v('src'),memo:v('memo')};
+}
+
+function rows(d){return [
+ ['服務',d.svcNames.join('、')],
+ ['冷氣台數',d.needUnits?d.units.join('\n'):''],
+ ['機器',d.machine],
+ ['安裝需求',d.install],
+ ['現場',d.site],
+ ['狀況',d.problem],
+ ['希望時間',d.time],
+ ['聯絡人',d.who],
+ ['地址',d.addr+(d.ptype?`（${d.ptype}）`:'')],
+ ['備註',d.memo]
+].filter(([k,val])=>val||['服務','希望時間','聯絡人','地址'].includes(k))}
+
+function render(){
+ const d=data();
+ $('#bulk').classList.toggle('hide',qty.reduce((a,b)=>a+b,0)<6);
+ $('#s-units').classList.toggle('hide',d.s.length>0&&!d.needUnits);
+ $('#s-install').classList.toggle('hide',!d.needInstall);
+ $('#s-install h2 b').textContent=d.needUnits?'2+':'2';
+ $('#g-problem').classList.toggle('hide',!d.s.includes('repair')&&d.s.length>0);
+ $('#t').innerHTML=rows(d).map(([k,val])=>`<dt>${esc(k)}</dt><dd class="${val?'':'empty'}">${val?esc(val):'尚未填寫'}</dd>`).join('');
+}
+
+function text(){
+ const d=data();
+ return '【年高冷氣預約單】\n'+rows(d).filter(r=>r[1]).map(([k,val])=>`■ ${k}：${val.includes('\n')?'\n'+val:val}`).join('\n')+(d.src?`\n■ 得知管道：${d.src}`:'')+'\n（照片會接著傳）';
+}
+
+function check(){
+ let ok=true;const set=(id,m)=>{const e=$('#m-'+id);if(e)e.textContent=m||'';const f=$('#'+id);if(f&&f.tagName!=='DIV')f.classList.toggle('bad',!!m);if(m){ok=false}};
+ const d=data();
+ set('svc',d.s.length?'':'請至少選一項服務');
+ set('units',d.needUnits&&!qty.some(Boolean)?'請填寫冷氣台數（不確定就選「不確定」）':'');
+ set('d1',v('d1')?'':'請選一個希望日期');
+ set('name',v('name')?'':'請填稱呼');
+ set('phone',/^09\d{8}$/.test(v('phone').replace(/[-\s]/g,''))?'':'請填 10 碼手機，例：0912345678');
+ set('city',$('#city').value?'':'請選縣市');
+ set('dist',v('dist')?'':'請填鄉鎮區');
+ set('addr',v('addr')?'':'請填詳細地址');
+ if(!ok){const first=[...document.querySelectorAll('.msg')].find(m=>m.textContent);first?.closest('section')?.scrollIntoView({behavior:'smooth',block:'start'})}
+ return ok;
+}
+
+$('#units').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b)return;const i=+b.dataset.u;qty[i]=Math.max(0,Math.min(50,qty[i]+ +b.dataset.d));$('#u'+i).textContent=qty[i];render()});
+$('#f').addEventListener('input',render);$('#f').addEventListener('change',render);
+
+$('#f').addEventListener('submit',e=>{e.preventDefault();if(!check())return;
+ const t=text();$('#out').textContent=t;
+ const a=$('#toLine');
+ if(LINE_OA_ID){a.href=`https://line.me/R/oaMessage/${LINE_OA_ID}/?${encodeURIComponent(t)}`;a.classList.remove('hide')}
+ else{a.classList.add('hide');$('#done-hint').textContent='請按「複製內容」，貼到年高的 LINE 或訊息裡傳給我們，順便附上照片。'}
+ $('#contact').textContent=[LINE_OA_ID?`LINE 官方帳號：${LINE_OA_ID}`:'',PHONE?`客服電話：${PHONE}`:''].filter(Boolean).join('｜');
+ $('#f').classList.add('hide');$('#done').classList.remove('hide');$('#done').scrollIntoView({behavior:'smooth'});
+});
+$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#out').textContent);$('#copy').textContent='已複製 ✓'}catch(err){const r=document.createRange();r.selectNodeContents($('#out'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('#copy').textContent='已選取，請長按複製'}});
+$('#back').addEventListener('click',()=>{$('#done').classList.add('hide');$('#f').classList.remove('hide');$('#copy').textContent='複製內容';scrollTo({top:0,behavior:'smooth'})});
+
+render();
+}
+</script>
+</body>
+</html>
