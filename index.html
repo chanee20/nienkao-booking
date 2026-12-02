@@ -21,6 +21,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 header{background:var(--navy);color:#fff;padding:22px max(5vw,16px) 26px}
 header .in{max-width:1180px;margin:auto;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header .logo{display:block;height:44px;width:auto;margin-bottom:14px}
+@media(max-width:600px){header .logo{height:36px}}
 header h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.1;font-weight:900}
 header .pill{color:#fff;text-decoration:none;background:rgba(255,255,255,.22)}
 header p{margin:6px 0 0;opacity:.85;font-size:15px}
@@ -83,7 +85,7 @@ aside{position:sticky;top:18px}
 </head>
 <body>
 <header><div class="in">
-  <div><h1>冷氣預約單</h1><p>年高企業 NIEN KAO｜專業冷氣清洗・維修・安裝・到府服務</p></div>
+  <div><img class="logo" src="logo.png" alt="年高企業 NIEN KAO" width="505" height="105"><h1>冷氣預約單</h1><p>年高企業 NIEN KAO｜專業冷氣清洗・維修・安裝・到府服務</p></div>
   <div class="badges"><span>約 2 分鐘填完</span><a class="pill" href="tel:034910700">來電 03-4910700</a><a class="pill" href="https://page.line.me/iat1438f" target="_blank" rel="noopener">LINE @nienkao</a></div>
 </div></header>
 
