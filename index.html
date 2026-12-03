@@ -85,6 +85,7 @@ aside{position:sticky;top:18px}
 .fine{color:var(--mute);font-size:13px;margin-top:10px}
 @media(prefers-reduced-motion:no-preference){.ticket dd{transition:color .2s}.flash{animation:fl .5s}@keyframes fl{from{background:var(--skysoft)}to{background:transparent}}}
 </style>
+<script src="config.js"></script>
 </head>
 <body>
 <header><div class="in">
@@ -284,6 +285,24 @@ function text(){
  return '【年高冷氣預約單】\n'+rows(d).filter(r=>r[1]).map(([k,val])=>`■ ${k}：${val.includes('\n')?'\n'+val:val}`).join('\n')+(d.src?`\n■ 得知管道：${d.src}`:'')+'\n（照片會接著傳）';
 }
 
+function record(){
+ const d=data();const units={};UNITS.forEach((u,i)=>{if(qty[i])units[u[0]]=qty[i]});
+ return {services:d.svcNames,units,unit_total:qty.reduce((a,b)=>a+b,0),symptoms:vals('sym'),
+  date1:v('d1')||null,date2:v('d2')||null,slots:vals('slot'),
+  name:v('name'),phone:v('phone').replace(/[-\s]/g,''),city:$('#city').value,district:v('dist'),address:v('addr'),
+  place_type:v('ptype')||null,source:v('src')||null,
+  detail:{brand:v('brand'),age:v('age'),install:d.install,outdoor:vals('out')[0]||'',floor:v('floor'),lift:v('lift'),park:v('park'),home:vals('home'),problem:v('problem'),memo:v('memo')},
+  message:text()};
+}
+let lastSent='';
+function save(){
+ const C=window.NK_CONFIG||{};if(!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY)return;
+ const r=record();const k=JSON.stringify(r);if(k===lastSent)return;lastSent=k;
+ try{fetch(C.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/bookings',{method:'POST',keepalive:true,
+  headers:{apikey:C.SUPABASE_ANON_KEY,Authorization:'Bearer '+C.SUPABASE_ANON_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},
+  body:k}).catch(()=>{lastSent=''})}catch(e){lastSent=''}
+}
+
 function check(){
  let ok=true;const set=(id,m)=>{const e=$('#m-'+id);if(e)e.textContent=m||'';const f=$('#'+id);if(f&&f.tagName!=='DIV')f.classList.toggle('bad',!!m);if(m){ok=false}};
  const d=data();
@@ -304,7 +323,7 @@ $('#units').addEventListener('click',e=>{const b=e.target.closest('button[data-u
 $('#f').addEventListener('input',render);$('#f').addEventListener('change',render);
 
 $('#f').addEventListener('submit',e=>{e.preventDefault();if(!check())return;
- const t=text();$('#out').textContent=t;
+ const t=text();$('#out').textContent=t;save();
  const a=$('#toLine');
  if(LINE_OA_ID){a.href=`https://line.me/R/oaMessage/${LINE_OA_ID}/?${encodeURIComponent(t)}`;a.classList.remove('hide')}
  else{a.classList.add('hide');$('#done-hint').textContent='請按「複製內容」，貼到年高的 LINE 或訊息裡傳給我們，順便附上照片。'}
