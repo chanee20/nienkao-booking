@@ -240,7 +240,11 @@ function showApp(){
 }
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#lerr').textContent='';$('#lbtn').disabled=true;
  const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
- $('#lbtn').disabled=false;if(error){$('#lerr').textContent='Email 或密碼不正確。';return}boot()});
+ $('#lbtn').disabled=false;if(error){const m=(error.message||'')+' '+(error.code||'');
+  $('#lerr').textContent=/not.confirmed/i.test(m)?'這個帳號的 Email 還沒確認，請管理員在 Supabase 確認帳號。'
+   :/invalid.*credentials|invalid_credentials/i.test(m)?'Email 或密碼不正確。'
+   :/fetch|network/i.test(m)?'連不到資料庫，請檢查網路後再試一次。'
+   :'登入失敗：'+error.message;return}boot()});
 $('#out').addEventListener('click',async()=>{if(DEMO)return;await sb.auth.signOut();location.reload()});
 $('#demo').addEventListener('click',e=>{const b=e.target.closest('button[data-role]');if(!b)return;role=b.dataset.role;
  document.querySelectorAll('#demo button').forEach(x=>x.setAttribute('aria-pressed',x===b));showApp()});
