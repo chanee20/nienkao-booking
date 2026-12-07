@@ -54,7 +54,7 @@ main{padding:18px max(3vw,14px) 60px;max-width:1400px;margin:auto}
 .chips button{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;min-height:38px;cursor:pointer;white-space:nowrap}
 .chips button[aria-pressed=true]{border-color:var(--navy);background:var(--navy);color:#fff}
 .chips button span{opacity:.7;margin-inline-start:4px}
-.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) auto;gap:10px;margin-bottom:14px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) auto auto;gap:10px;margin-bottom:14px}
 @media(max-width:800px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .q{grid-column:1/-1}}
 .board{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px;align-items:start}
 @media(max-width:1000px){.board{grid-template-columns:minmax(0,1fr)}}
@@ -141,6 +141,7 @@ main{padding:18px max(3vw,14px) 60px;max-width:1400px;margin:auto}
         <select id="fcity" aria-label="縣市"><option value="">全部縣市</option></select>
         <select id="fper" aria-label="期間"><option value="">全部期間</option><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="m">本月</option></select>
         <button class="btn ghost" id="reload" type="button">重新整理</button>
+        <button class="btn" id="xls" type="button">匯出 Excel</button>
       </div>
       <div class="board">
         <div class="list" id="list"></div>
@@ -270,6 +271,25 @@ function render(){
 $('#stchips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fst=b.dataset.st;render()});
 ['#q','#fsvc','#fcity','#fper'].forEach(s=>$(s).addEventListener('input',render));
 $('#reload').addEventListener('click',load);
+$('#xls').addEventListener('click',()=>{
+ const list=filtered().filter(r=>!fst||r.status===fst);
+ if(!list.length){alertBox('目前條件下沒有資料可以匯出');return}
+ const safe=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ const H=['進單時間','狀態','姓名','電話','縣市','鄉鎮區','地址','場所','服務','冷氣台數明細','總台數','狀況','客人描述','希望日期1','希望日期2','時段','室外機','樓層','電梯','停車','家中狀況','品牌','使用年數','得知管道','首次聯絡時間','成交金額','內部備註','客人備註'];
+ const ts=s=>{if(!s)return'';const d=new Date(s);return `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+ const lines=list.map(r=>{const d=r.detail||{};return [ts(r.created_at),r.status,r.name,null,r.city,r.district,r.address,r.place_type,(r.services||[]).join('、'),
+  Object.entries(r.units||{}).map(([k,v])=>`${k}×${v}`).join('、'),r.unit_total,(r.symptoms||[]).join('、'),d.problem,r.date1,r.date2,(r.slots||[]).join('、'),
+  d.outdoor,d.floor,d.lift,d.park,(d.home||[]).join('、'),d.brand,d.age,r.source,ts(r.contacted_at),r.amount,r.staff_note,d.memo]
+  .map((v,i)=>i===3?`="${String(r.phone).replace(/[^0-9]/g,'')}"`:safe(v)).join(',')});
+ const csv='﻿'+H.map(safe).join(',')+'\r\n'+lines.join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download=`年高預約單_${ymd(new Date()).replace(/-/g,'')}.csv`;document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+ alertBox(`已匯出 ${list.length} 筆${DEMO?'（示範資料）':''}，用 Excel 直接開啟即可`);
+});
+function alertBox(t){let b=$('#toast');if(!b){b=document.createElement('div');b.id='toast';b.setAttribute('role','status');
+ b.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;z-index:50;font-size:15px;max-width:90vw';document.body.appendChild(b)}
+ b.textContent=t;b.classList.remove('hide');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.add('hide'),3500)}
 $('#list').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)openD(b.dataset.id)});
 
 function openD(id){
