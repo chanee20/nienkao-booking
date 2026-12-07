@@ -299,7 +299,7 @@ function save(){
  const C=window.NK_CONFIG||{};if(!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY)return;
  const r=record();const k=JSON.stringify(r);if(k===lastSent)return;lastSent=k;
  try{fetch(C.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/bookings',{method:'POST',keepalive:true,
-  headers:{apikey:C.SUPABASE_ANON_KEY,Authorization:'Bearer '+C.SUPABASE_ANON_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},
+  headers:Object.assign({apikey:C.SUPABASE_ANON_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},C.SUPABASE_ANON_KEY.startsWith('sb_')?{}:{Authorization:'Bearer '+C.SUPABASE_ANON_KEY}),
   body:k}).catch(()=>{lastSent=''})}catch(e){lastSent=''}
 }
 
