@@ -169,8 +169,9 @@ main{padding:18px max(3vw,14px) 60px;max-width:1400px;margin:auto}
 const ST=['待聯絡','已聯絡','已報價','已排程','完工','取消'];
 const ROLE={assistant:'業務助理',ceo:'執行長'};
 const C=window.NK_CONFIG||{};
-const DEMO=!(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY&&window.supabase);
-const sb=DEMO?null:window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+const DEMO=!(C.SUPABASE_URL&&C.SUPABASE_ANON_KEY);
+const LIBFAIL=!DEMO&&!window.supabase;
+const sb=DEMO||LIBFAIL?null:window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -212,6 +213,7 @@ function demoRows(){
 
 /* ---------- auth & load ---------- */
 async function boot(){
+ if(LIBFAIL){$('#login').classList.remove('hide');$('#lbtn').disabled=true;$('#lerr').textContent='連線元件載入失敗，請檢查網路後重新整理頁面。';return}
  if(DEMO){rows=demoRows();me='示範帳號';$('#demo').classList.remove('hide');showApp();return}
  const {data:{session}}=await sb.auth.getSession();
  if(!session){$('#login').classList.remove('hide');return}
