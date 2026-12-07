@@ -163,7 +163,7 @@ main{padding:18px max(3vw,14px) 60px;max-width:1400px;margin:auto}
   </main>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script>
 {
 const ST=['待聯絡','已聯絡','已報價','已排程','完工','取消'];
@@ -231,7 +231,7 @@ async function load(){
 function showApp(){
  $('#login').classList.add('hide');$('#app').classList.remove('hide');
  $('#uname').textContent=me;$('#urole').textContent=ROLE[role]||role;
- $('#t-stats').classList.toggle('hide',role!=='ceo');
+ $('#t-stats').classList.toggle('hide',role!=='ceo');$('#xls').classList.toggle('hide',role!=='ceo');
  if(role!=='ceo')tab('orders');
  const svcs=[...new Set(rows.flatMap(r=>r.services||[]))],cities=[...new Set(rows.map(r=>r.city))];
  $('#fsvc').innerHTML='<option value="">全部服務</option>'+svcs.map(s=>`<option>${esc(s)}</option>`).join('');
@@ -278,6 +278,7 @@ $('#stchips').addEventListener('click',e=>{const b=e.target.closest('button');if
 ['#q','#fsvc','#fcity','#fper'].forEach(s=>$(s).addEventListener('input',render));
 $('#reload').addEventListener('click',load);
 $('#xls').addEventListener('click',()=>{
+ if(role!=='ceo')return;
  const list=filtered().filter(r=>!fst||r.status===fst);
  if(!list.length){alertBox('目前條件下沒有資料可以匯出');return}
  const safe=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
@@ -369,6 +370,11 @@ function stats(){
  bars('#b-st',new Map(ST.map(s=>[s,R.filter(r=>r.status===s).length]).filter(x=>x[1])));
 }
 $('#per').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;per=b.dataset.p;stats()});
+
+/* 閒置 30 分鐘自動登出 */
+let idleT;const IDLE=30*60*1000;
+function bump(){clearTimeout(idleT);if(DEMO||!sb)return;idleT=setTimeout(async()=>{await sb.auth.signOut();location.reload()},IDLE)}
+['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,bump,{passive:true}));bump();
 
 boot();
 }

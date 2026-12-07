@@ -95,6 +95,7 @@ aside{position:sticky;top:18px}
 
 <main>
 <form id="f" novalidate>
+<div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>公司網站<input type="text" id="hp_site" name="website" tabindex="-1" autocomplete="off"></label></div>
 <div class="notice"><b>填寫小提醒：</b>標示 <span class="req">*</span> 的欄位為必填。漏填或格式不對（例如手機少一碼），送出時系統會自動提醒，並標成紅色，補完才能送出。</div>
 
 <section class="step">
@@ -294,9 +295,10 @@ function record(){
   detail:{brand:v('brand'),age:v('age'),install:d.install,outdoor:vals('out')[0]||'',floor:v('floor'),lift:v('lift'),park:v('park'),home:vals('home'),problem:v('problem'),memo:v('memo')},
   message:text()};
 }
-let lastSent='';
+let lastSent='';const T0=Date.now();
 function save(){
  const C=window.NK_CONFIG||{};if(!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY)return;
+ if($('#hp_site').value||Date.now()-T0<5000)return;
  const r=record();const k=JSON.stringify(r);if(k===lastSent)return;lastSent=k;
  try{fetch(C.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/bookings',{method:'POST',keepalive:true,
   headers:Object.assign({apikey:C.SUPABASE_ANON_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},C.SUPABASE_ANON_KEY.startsWith('sb_')?{}:{Authorization:'Bearer '+C.SUPABASE_ANON_KEY}),
