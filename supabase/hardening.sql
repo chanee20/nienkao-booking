@@ -19,3 +19,6 @@ end $$;
 drop trigger if exists bookings_limit on public.bookings;
 create trigger bookings_limit before insert on public.bookings
   for each row execute function public.limit_bookings();
+
+-- 觸發器專用函式，不開放外部呼叫（觸發時不受影響，2026-12-08 已實測）
+revoke execute on function public.limit_bookings() from public, anon, authenticated;

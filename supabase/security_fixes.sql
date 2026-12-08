@@ -1,4 +1,5 @@
 -- 年高預約系統：資安修正（在 setup.sql、hardening.sql 之後執行，可重複執行）
+-- 2026-12-08 已透過 Supabase 套用到 nienkao 專案（migration: security_audit_fixes）
 
 -- 1. 收回表格層級的寫入權限，改成「只開放需要的欄位」
 --    避免客人自己指定 id、建立時間、狀態；避免助理改動客人原始資料或建立時間
@@ -29,3 +30,5 @@ alter function public.touch_updated_at() set search_path = public;
 -- 4. 權限查詢函式不開放給未登入者
 revoke execute on function public.my_role() from public, anon;
 grant execute on function public.my_role() to authenticated;
+-- Supabase「新資料表自動開啟 RLS」的系統函式，不需要開放給前端呼叫
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
